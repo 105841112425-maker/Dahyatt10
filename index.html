@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toko Beras Berkualitas</title>
+<style>
+:root{--bg:#faf8f3;--card:#fff;--ink:#1d2a1f;--mute:#5d6b5f;--line:#e4e1d6;--pri:#2f6b3a;--priInk:#fff;--acc:#c98a12;--chip:#eef2e8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151a15;--card:#1f261f;--ink:#eef2ea;--mute:#a4b0a4;--line:#323b32;--pri:#6fbf7d;--priInk:#10200f;--acc:#e6b04a;--chip:#2a332a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151a15;--card:#1f261f;--ink:#eef2ea;--mute:#a4b0a4;--line:#323b32;--pri:#6fbf7d;--priInk:#10200f;--acc:#e6b04a;--chip:#2a332a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.bar{max-width:1000px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;font-size:1.15rem;flex:1}
+.brand small{display:block;font-weight:400;font-size:.78rem;color:var(--mute)}
+.cartbtn{border:0;background:var(--pri);color:var(--priInk);font:inherit;font-weight:700;border-radius:999px;padding:10px 16px;cursor:pointer}
+main{max-width:1000px;margin:auto;padding:16px}
+.hero{background:var(--pri);color:var(--priInk);border-radius:18px;padding:22px}
+.hero h1{margin:0 0 6px;font-size:1.5rem}.hero p{margin:0;opacity:.92}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.tools input{flex:1 1 220px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;max-width:100%}
+.chip{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip.on{background:var(--pri);color:var(--priInk);border-color:var(--pri)}
+.note{font-size:.85rem;color:var(--mute);margin:8px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.p svg{width:100%;height:120px;display:block}
+.pb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tag{font-size:.75rem;color:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.pn{font-weight:700}.pd{font-size:.85rem;color:var(--mute);flex:1}
+.price{font-weight:800;font-size:1.1rem}.price span{font-weight:400;font-size:.8rem;color:var(--mute)}
+.row{display:flex;gap:8px}
+select{flex:1;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.add{border:0;background:var(--pri);color:var(--priInk);border-radius:10px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:30px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+#ov.on{display:block}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:30;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#panel.on{transform:none}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:800}
+.ph button{border:0;background:none;color:var(--ink);font-size:1.4rem;cursor:pointer}
+#items{flex:1;overflow:auto;padding:8px 16px}
+.it{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.it div{flex:1}.it b{display:block}.it small{color:var(--mute)}
+.q{display:flex;align-items:center;gap:6px}
+.q button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pf{padding:14px 16px;border-top:1px solid var(--line)}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:1.1rem;margin-bottom:10px}
+.wa{display:block;text-align:center;text-decoration:none;background:#25a244;color:#fff;font-weight:800;padding:13px;border-radius:12px}
+.wa.off{opacity:.5;pointer-events:none}
+footer{max-width:1000px;margin:20px auto 30px;padding:0 16px;color:var(--mute);font-size:.85rem}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand">🌾 Toko Beras Berkualitas<small>Beras pilihan, langsung dari penggilingan</small></div><button class="cartbtn" id="cb">Keranjang (<span id="cc">0</span>)</button></div></header>
+<main>
+<section class="hero"><h1>Semua jenis beras, harga mengikuti pasar</h1><p>Pilih jenis dan ukuran kemasan, lalu pesan lewat WhatsApp. Tanpa ribet.</p></section>
+<div class="tools"><input id="q" type="search" placeholder="Cari beras, misalnya pandan wangi"><div class="chips" id="chips"></div></div>
+<p class="note">Harga per kg, acuan pasar nasional per 6 Desember 2026 (PIHPS Bank Indonesia). Harga dapat berubah; harga final dikonfirmasi lewat WhatsApp.</p>
+<div class="grid" id="grid"></div>
+</main>
+<footer>Pesan dan tanya stok: WhatsApp 0878-2543-2801. Pengiriman dan ongkos dikonfirmasi saat pemesanan.</footer>
+<div id="ov"></div>
+<aside id="panel" aria-label="Keranjang"><div class="ph"><span>Keranjang belanja</span><button id="x" aria-label="Tutup">×</button></div><div id="items"></div><div class="pf"><div class="tot"><span>Total</span><span id="tot">Rp0</span></div><a class="wa off" id="wa" target="_blank" rel="noopener">Pesan via WhatsApp</a></div></aside>
+<script>
+const WA="6287825432801";
+const P=[
+{id:"medium",n:"Beras Medium",c:"Medium",p:17500,col:"#d9c9a0",d:"Pulen standar untuk makan sehari-hari. Harga paling bersahabat."},
+{id:"super",n:"Beras Super",c:"Premium",p:19000,col:"#f1e8cf",d:"Butir bersih, putih, dan pulen. Pilihan keluarga."},
+{id:"ramos",n:"Setra Ramos",c:"Premium",p:19500,col:"#efe3bd",d:"Nasi pulen dan wangi lembut, cocok untuk rumah makan."},
+{id:"rojo",n:"Rojolele",c:"Premium",p:20000,col:"#ecdfb4",d:"Butir bulat, tekstur pulen, tahan lama saat dingin."},
+{id:"pandan",n:"Pandan Wangi",c:"Aromatik",p:21500,col:"#e8e0b0",d:"Aroma pandan alami, nasi pulen dan harum."},
+{id:"basmati",n:"Basmati Impor",c:"Aromatik",p:55000,col:"#f4ecd2",d:"Butir panjang dan pera. Untuk nasi briyani dan nasi kebuli."},
+{id:"merah",n:"Beras Merah",c:"Sehat",p:24000,col:"#b06a52",d:"Kaya serat, indeks glikemik lebih rendah."},
+{id:"hitam",n:"Beras Hitam",c:"Sehat",p:38000,col:"#4a3a50",d:"Kaya antosianin, cocok untuk menu diet."},
+{id:"ketanp",n:"Ketan Putih",c:"Ketan",p:22000,col:"#fbf7ea",d:"Untuk lemper, wajik, dan kue tradisional."},
+{id:"ketanh",n:"Ketan Hitam",c:"Ketan",p:30000,col:"#3f3446",d:"Untuk bubur ketan hitam dan jajanan pasar."}];
+const CATS=["Semua","Medium","Premium","Aromatik","Sehat","Ketan"];
+const PACKS=[5,10,25];
+const rp=n=>"Rp"+n.toLocaleString("id-ID");
+let cat="Semua",term="",cart=[];
+try{cart=JSON.parse(localStorage.getItem("cart-beras")||"[]")}catch(e){cart=[]}
+const save=()=>{try{localStorage.setItem("cart-beras",JSON.stringify(cart))}catch(e){}};
+const $=i=>document.getElementById(i);
+function art(col){return `<svg viewBox="0 0 210 120" aria-hidden="true"><rect width="210" height="120" fill="${col}" opacity=".35"/><path d="M62 38h86l10 70H52z" fill="${col}" stroke="#7a6a42" stroke-width="2"/><path d="M62 38c8-10 78-10 86 0" fill="none" stroke="#7a6a42" stroke-width="2"/><circle cx="105" cy="72" r="16" fill="#fff" opacity=".7"/><path d="M105 62v20M98 68l7-6 7 6" stroke="#2f6b3a" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`}
+function chips(){$("chips").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" data-c="${c}">${c}</button>`).join("")}
+function grid(){
+ const l=P.filter(p=>(cat==="Semua"||p.c===cat)&&p.n.toLowerCase().includes(term.toLowerCase()));
+ $("grid").innerHTML=l.length?l.map(p=>`<article class="p">${art(p.col)}<div class="pb"><span class="tag">${p.c}</span><div class="pn">${p.n}</div><div class="pd">${p.d}</div><div class="price">${rp(p.p)} <span>/ kg</span></div><div class="row"><select id="s-${p.id}" aria-label="Ukuran kemasan">${PACKS.map(k=>`<option value="${k}">${k} kg</option>`).join("")}</select><button class="add" data-a="${p.id}">Tambah</button></div></div></article>`).join(""):`<div class="empty">Beras yang Anda cari belum ada. Coba kata lain.</div>`}
+function render(){
+ const n=cart.reduce((a,i)=>a+i.q,0);$("cc").textContent=n;
+ let t=0;
+ $("items").innerHTML=cart.length?cart.map((i,x)=>{const p=P.find(z=>z.id===i.id);const s=p.p*i.kg*i.q;t+=s;return `<div class="it"><div><b>${p.n}</b><small>${i.kg} kg × ${rp(p.p*i.kg)}</small></div><div class="q"><button data-m="${x}" aria-label="Kurangi">−</button><span>${i.q}</span><button data-p="${x}" aria-label="Tambah">+</button></div><b>${rp(s)}</b></div>`}).join(""):`<p class="empty">Keranjang masih kosong.</p>`;
+ $("tot").textContent=rp(t);
+ const w=$("wa");
+ if(cart.length){const lines=cart.map(i=>{const p=P.find(z=>z.id===i.id);return `- ${p.n} ${i.kg} kg × ${i.q} = ${rp(p.p*i.kg*i.q)}`});
+  const msg=`Halo, saya ingin memesan:\n${lines.join("\n")}\nTotal: ${rp(t)}\n\nMohon konfirmasi stok dan ongkos kirim. Terima kasih.`;
+  w.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;w.classList.remove("off")}
+ else{w.removeAttribute("href");w.classList.add("off")}
+ save()}
+function open_(o){$("panel").classList.toggle("on",o);$("ov").classList.toggle("on",o)}
+document.addEventListener("click",e=>{
+ const t=e.target;
+ if(t.dataset.c){cat=t.dataset.c;chips();grid()}
+ if(t.dataset.a){const kg=+$("s-"+t.dataset.a).value;const f=cart.find(i=>i.id===t.dataset.a&&i.kg===kg);f?f.q++:cart.push({id:t.dataset.a,kg,q:1});render();t.textContent="Ditambah ✓";setTimeout(()=>t.textContent="Tambah",900)}
+ if(t.dataset.p){cart[+t.dataset.p].q++;render()}
+ if(t.dataset.m){const i=+t.dataset.m;cart[i].q--;if(cart[i].q<=0)cart.splice(i,1);render()}
+ if(t.id==="cb")open_(true);
+ if(t.id==="x"||t.id==="ov")open_(false)});
+$("q").addEventListener("input",e=>{term=e.target.value;grid()});
+chips();grid();render();
+</script>
+</body>
+</html>

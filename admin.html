@@ -77,6 +77,20 @@ function showError(target,error){
  console.error(error);
  target.textContent="Tidak dapat memuat atau menyimpan data. Pastikan koneksi tersedia dan Firestore rules sudah diterapkan.";
 }
+function showAuthError(target,error){
+ console.error("Gagal masuk Firebase:",error);
+ const code=error&&typeof error.code==="string"?error.code:"";
+ const messages={
+  "auth/invalid-credential":"Email atau kata sandi tidak cocok. Pastikan email benar dan gunakan kata sandi terbaru.",
+  "auth/invalid-email":"Format email tidak valid.",
+  "auth/user-disabled":"Akun admin dinonaktifkan di Firebase Authentication.",
+  "auth/too-many-requests":"Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi.",
+  "auth/unauthorized-domain":"Domain situs belum diizinkan di Firebase Authentication > Settings > Authorized domains.",
+  "auth/network-request-failed":"Koneksi ke Firebase gagal. Periksa internet lalu coba lagi.",
+  "auth/operation-not-allowed":"Provider Email/Password belum aktif di Firebase Authentication."
+ };
+ target.textContent=messages[code]||`Login gagal${code?` (kode Firebase: ${code})`:""}. Periksa akun dan pengaturan Firebase.`;
+}
 function renderOrders(snapshot){
  const container=$("orders");
  container.replaceChildren();
@@ -132,7 +146,7 @@ $("loginForm").addEventListener("submit",async event=>{
  const form=event.currentTarget;
  $("loginMessage").textContent="";
  try{await signInWithEmailAndPassword(auth,form.elements.email.value.trim(),form.elements.password.value)}
- catch(error){showError($("loginMessage"),error)}
+ catch(error){showAuthError($("loginMessage"),error)}
 });
 $("signOut").addEventListener("click",()=>signOut(auth).catch(error=>showError($("ordersMessage"),error)));
 onAuthStateChanged(auth,user=>{

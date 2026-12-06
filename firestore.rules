@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "105841112425@student.unismuh.ac.id";
+    }
+
+    function validProduct(line) {
+      return (line.id == "medium" && line.name == "Beras Medium" && line.unitPrice == 17500)
+        || (line.id == "super" && line.name == "Beras Super" && line.unitPrice == 19000)
+        || (line.id == "ramos" && line.name == "Setra Ramos" && line.unitPrice == 19500)
+        || (line.id == "rojo" && line.name == "Rojolele" && line.unitPrice == 20000)
+        || (line.id == "pandan" && line.name == "Pandan Wangi" && line.unitPrice == 21500)
+        || (line.id == "basmati" && line.name == "Basmati Impor" && line.unitPrice == 55000)
+        || (line.id == "merah" && line.name == "Beras Merah" && line.unitPrice == 24000)
+        || (line.id == "hitam" && line.name == "Beras Hitam" && line.unitPrice == 38000)
+        || (line.id == "ketanp" && line.name == "Ketan Putih" && line.unitPrice == 22000)
+        || (line.id == "ketanh" && line.name == "Ketan Hitam" && line.unitPrice == 30000);
+    }
+
+    function validLine(line) {
+      return line is map
+        && line.keys().hasAll(["id", "name", "kg", "quantity", "unitPrice", "subtotal"])
+        && line.keys().hasOnly(["id", "name", "kg", "quantity", "unitPrice", "subtotal"])
+        && line.id is string
+        && line.name is string
+        && line.name.size() <= 100
+        && line.kg is int
+        && line.kg in [5, 10, 25]
+        && line.quantity is int
+        && line.quantity >= 1
+        && line.quantity <= 50
+        && line.unitPrice is int
+        && line.subtotal is int
+        && validProduct(line)
+        && line.subtotal == line.unitPrice * line.kg * line.quantity;
+    }
+
+    function validItems(items) {
+      return items is list
+        && items.size() >= 1
+        && items.size() <= 10
+        && validLine(items[0])
+        && (items.size() < 2 || validLine(items[1]))
+        && (items.size() < 3 || validLine(items[2]))
+        && (items.size() < 4 || validLine(items[3]))
+        && (items.size() < 5 || validLine(items[4]))
+        && (items.size() < 6 || validLine(items[5]))
+        && (items.size() < 7 || validLine(items[6]))
+        && (items.size() < 8 || validLine(items[7]))
+        && (items.size() < 9 || validLine(items[8]))
+        && (items.size() < 10 || validLine(items[9]));
+    }
+
+    function lineSubtotal(items, index) {
+      return items.size() > index ? items[index].subtotal : 0;
+    }
+
+    function itemsTotal(items) {
+      return lineSubtotal(items, 0)
+        + lineSubtotal(items, 1)
+        + lineSubtotal(items, 2)
+        + lineSubtotal(items, 3)
+        + lineSubtotal(items, 4)
+        + lineSubtotal(items, 5)
+        + lineSubtotal(items, 6)
+        + lineSubtotal(items, 7)
+        + lineSubtotal(items, 8)
+        + lineSubtotal(items, 9);
+    }
+
+    function validOrder() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          "customerName", "phone", "address", "items", "total", "status", "createdAt"
+        ])
+        && data.keys().hasOnly([
+          "customerName", "phone", "address", "items", "total", "status", "createdAt"
+        ])
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 100
+        && data.phone is string
+        && data.phone.size() >= 8
+        && data.phone.size() <= 30
+        && data.phone.matches("^[0-9+() -]{8,30}$")
+        && data.phone.matches(".*[0-9].*")
+        && data.address is string
+        && data.address.size() >= 5
+        && data.address.size() <= 500
+        && validItems(data.items)
+        && data.total is int
+        && data.total > 0
+        && data.total <= 1000000000
+        && data.total == itemsTotal(data.items)
+        && data.status == "baru"
+        && data.createdAt == request.time;
+    }
+
+    match /orders/{orderId} {
+      allow create: if validOrder();
+      allow get, list: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt"])
+        && request.resource.data.status in ["baru", "diproses", "dikirim", "selesai", "dibatalkan"]
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

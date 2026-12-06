@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pesanan Toko Beras</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2a1f;background:#faf8f3}
+*{box-sizing:border-box}
+body{margin:0}
+header{background:#2f6b3a;color:#fff;padding:18px 22px}
+header h1{max-width:1000px;margin:0 auto;font-size:1.35rem}
+main{max-width:1000px;margin:24px auto;padding:0 16px}
+.card,.order{background:#fff;border:1px solid #e4e1d6;border-radius:14px;padding:18px;margin:14px 0}
+form{max-width:420px;display:grid;gap:12px}
+label{display:grid;gap:5px;font-weight:650}
+input,select,button{font:inherit}
+input,select{padding:10px;border:1px solid #c9cfc5;border-radius:8px}
+button{border:0;background:#2f6b3a;color:#fff;font-weight:750;border-radius:8px;padding:10px 14px;cursor:pointer}
+button.secondary{background:#59675b}
+button:disabled{opacity:.6;cursor:wait}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.muted{color:#5d6b5f}
+.message{min-height:1.5em;color:#8b341e}
+.orders{margin-top:20px}
+.order h2{margin:0 0 4px;font-size:1.1rem}
+.order p{margin:5px 0}
+.items{padding-left:20px}
+.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status select{min-width:160px}
+.hidden{display:none!important}
+a{color:#2f6b3a}
+</style>
+</head>
+<body>
+<header><h1>Panel pesanan Toko Beras</h1></header>
+<main>
+ <section id="login" class="card">
+  <h2>Masuk admin</h2>
+  <p class="muted">Gunakan akun admin Firebase yang telah diaktifkan.</p>
+  <form id="loginForm">
+   <label>Email<input name="email" type="email" autocomplete="username" required></label>
+   <label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>
+   <button type="submit">Masuk</button>
+  </form>
+  <p class="message" id="loginMessage" role="status" aria-live="polite"></p>
+ </section>
+ <section id="dashboard" class="hidden">
+  <div class="top card"><div><strong id="userEmail"></strong><p class="muted">Daftar pesanan tersimpan di Firestore.</p></div><button id="signOut" class="secondary" type="button">Keluar</button></div>
+  <p class="message" id="ordersMessage" role="status" aria-live="polite"></p>
+  <div class="orders" id="orders"></div>
+ </section>
+ <p><a href="index.html">Kembali ke toko</a></p>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { collection, getFirestore, onSnapshot, orderBy, query, serverTimestamp, updateDoc, doc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const ADMIN_EMAIL="105841112425@student.unismuh.ac.id";
+const STATUSES=["baru","diproses","dikirim","selesai","dibatalkan"];
+const STATUS_LABELS={baru:"Baru",diproses:"Diproses",dikirim:"Dikirim",selesai:"Selesai",dibatalkan:"Dibatalkan"};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let unsubscribeOrders=null;
+const money=value=>"Rp"+(typeof value==="number"&&Number.isFinite(value)?value:0).toLocaleString("id-ID");
+function text(tag,value,className){
+ const element=document.createElement(tag);
+ element.textContent=value==null?"":String(value);
+ if(className)element.className=className;
+ return element;
+}
+function showError(target,error){
+ console.error(error);
+ target.textContent="Tidak dapat memuat atau menyimpan data. Pastikan koneksi tersedia dan Firestore rules sudah diterapkan.";
+}
+function renderOrders(snapshot){
+ const container=$("orders");
+ container.replaceChildren();
+ if(snapshot.empty){container.append(text("p","Belum ada pesanan.","muted"));return}
+ snapshot.forEach(orderDoc=>{
+  const order=orderDoc.data();
+  const card=document.createElement("article");
+  card.className="order";
+  const date=order.createdAt&&typeof order.createdAt.toDate==="function"?order.createdAt.toDate().toLocaleString("id-ID"):"Waktu tidak tersedia";
+  card.append(text("h2",order.customerName||"Pesanan tanpa nama"));
+  card.append(text("p",`Dibuat: ${date}`,"muted"));
+  card.append(text("p",`WhatsApp: ${order.phone||"-"}`));
+  card.append(text("p",`Alamat: ${order.address||"-"}`));
+  const list=document.createElement("ul");
+  list.className="items";
+  (Array.isArray(order.items)?order.items:[]).forEach(item=>{
+   const line=item&&typeof item==="object"?item:{};
+   const name=typeof line.name==="string"?line.name:typeof line.id==="string"?line.id:"Beras";
+   const kg=Number.isInteger(line.kg)?line.kg:0;
+   const quantity=Number.isInteger(line.quantity)?line.quantity:0;
+   list.append(text("li",`${name} — ${kg} kg × ${quantity} (${money(line.subtotal)})`));
+  });
+  card.append(list);
+  card.append(text("p",`Total: ${money(order.total)}`));
+  const controls=document.createElement("div");
+  controls.className="status";
+  const select=document.createElement("select");
+  select.setAttribute("aria-label","Status pesanan");
+  STATUSES.forEach(status=>{
+   const option=document.createElement("option");
+   option.value=status;
+   option.textContent=STATUS_LABELS[status];
+   select.append(option);
+  });
+  select.value=STATUSES.includes(order.status)?order.status:"baru";
+  const save=document.createElement("button");
+  save.type="button";
+  save.textContent="Simpan status";
+  save.addEventListener("click",async()=>{
+   save.disabled=true;
+   try{await updateDoc(doc(db,"orders",orderDoc.id),{status:select.value,updatedAt:serverTimestamp()})}
+   catch(error){showError($("ordersMessage"),error)}
+   finally{save.disabled=false}
+  });
+  controls.append(text("strong","Status:"));
+  controls.append(select,save);
+  card.append(controls);
+  container.append(card);
+ });
+}
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ $("loginMessage").textContent="";
+ try{await signInWithEmailAndPassword(auth,form.elements.email.value.trim(),form.elements.password.value)}
+ catch(error){showError($("loginMessage"),error)}
+});
+$("signOut").addEventListener("click",()=>signOut(auth).catch(error=>showError($("ordersMessage"),error)));
+onAuthStateChanged(auth,user=>{
+ if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null}
+ if(!user){$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");return}
+ if(user.email!==ADMIN_EMAIL){
+  $("loginMessage").textContent="Akun ini tidak memiliki akses admin.";
+  signOut(auth).catch(error=>showError($("loginMessage"),error));
+  return;
+ }
+ $("login").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("userEmail").textContent=user.email;
+ $("ordersMessage").textContent="Memuat pesanan...";
+ unsubscribeOrders=onSnapshot(query(collection(db,"orders"),orderBy("createdAt","desc")),renderOrders,error=>showError($("ordersMessage"),error));
+});
+</script>
+</body>
+</html>

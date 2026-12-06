@@ -53,20 +53,29 @@ select{flex:1;padding:9px;border:1px solid var(--line);border-radius:10px;backgr
 .tot{display:flex;justify-content:space-between;font-weight:800;font-size:1.1rem;margin-bottom:10px}
 .wa{display:block;text-align:center;text-decoration:none;background:#25a244;color:#fff;font-weight:800;padding:13px;border-radius:12px}
 .wa.off{opacity:.5;pointer-events:none}
+.order{display:grid;gap:10px;margin-top:14px}
+.order h3{margin:4px 0 0}
+.order label{display:grid;gap:4px;font-size:.9rem;font-weight:650}
+.order input,.order textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+.order textarea{min-height:76px;resize:vertical}
+.order button{border:0;background:var(--pri);color:var(--priInk);font:inherit;font-weight:800;padding:12px;border-radius:10px;cursor:pointer}
+.order button:disabled{opacity:.6;cursor:wait}
+.order-status{font-size:.9rem;color:var(--mute);margin:0}
+.admin-link{display:block;text-align:center;color:var(--mute);font-size:.8rem;margin:14px}
 footer{max-width:1000px;margin:20px auto 30px;padding:0 16px;color:var(--mute);font-size:.85rem}
 </style>
 </head>
 <body>
 <header><div class="bar"><div class="brand">🌾 Toko Beras Berkualitas<small>Beras pilihan, langsung dari penggilingan</small></div><button class="cartbtn" id="cb">Keranjang (<span id="cc">0</span>)</button></div></header>
 <main>
-<section class="hero"><h1>Semua jenis beras, harga mengikuti pasar</h1><p>Pilih jenis dan ukuran kemasan, lalu pesan lewat WhatsApp. Tanpa ribet.</p></section>
+<section class="hero"><h1>Semua jenis beras, harga mengikuti pasar</h1><p>Pilih jenis dan ukuran kemasan, lalu pesan dengan mudah.</p></section>
 <div class="tools"><input id="q" type="search" placeholder="Cari beras, misalnya pandan wangi"><div class="chips" id="chips"></div></div>
 <p class="note">Harga per kg, acuan pasar nasional per 6 Desember 2026 (PIHPS Bank Indonesia). Harga dapat berubah; harga final dikonfirmasi lewat WhatsApp.</p>
 <div class="grid" id="grid"></div>
 </main>
 <footer>Pesan dan tanya stok: WhatsApp 0878-2543-2801. Pengiriman dan ongkos dikonfirmasi saat pemesanan.</footer>
 <div id="ov"></div>
-<aside id="panel" aria-label="Keranjang"><div class="ph"><span>Keranjang belanja</span><button id="x" aria-label="Tutup">×</button></div><div id="items"></div><div class="pf"><div class="tot"><span>Total</span><span id="tot">Rp0</span></div><a class="wa off" id="wa" target="_blank" rel="noopener">Pesan via WhatsApp</a></div></aside>
+<aside id="panel" aria-label="Keranjang"><div class="ph"><span>Keranjang belanja</span><button id="x" aria-label="Tutup">×</button></div><div id="items"></div><div class="pf"><div class="tot"><span>Total</span><span id="tot">Rp0</span></div><a class="wa off" id="wa" target="_blank" rel="noopener">Pesan via WhatsApp</a><form class="order" id="orderForm"><h3>Atau pesan langsung</h3><label>Nama<input name="name" autocomplete="name" maxlength="100" required></label><label>Nomor WhatsApp<input name="phone" type="tel" inputmode="tel" autocomplete="tel" pattern="[0-9+() -]{8,30}" maxlength="30" required></label><label>Alamat pengiriman<textarea name="address" autocomplete="street-address" maxlength="500" required></textarea></label><button id="submitOrder" type="submit">Simpan pesanan</button><p class="order-status" id="orderStatus" role="status" aria-live="polite"></p></form></div><a class="admin-link" href="admin.html">Masuk admin</a></aside>
 <script>
 const WA="6287825432801";
 const P=[
@@ -82,6 +91,7 @@ const P=[
 {id:"ketanh",n:"Ketan Hitam",c:"Ketan",p:30000,col:"#3f3446",d:"Untuk bubur ketan hitam dan jajanan pasar."}];
 const CATS=["Semua","Medium","Premium","Aromatik","Sehat","Ketan"];
 const PACKS=[5,10,25];
+const MAX_ORDER_LINES=10,MAX_QUANTITY=50;
 const rp=n=>"Rp"+n.toLocaleString("id-ID");
 let cat="Semua",term="",cart=[];
 try{cart=JSON.parse(localStorage.getItem("cart-beras")||"[]")}catch(e){cart=[]}
@@ -103,17 +113,74 @@ function render(){
   w.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;w.classList.remove("off")}
  else{w.removeAttribute("href");w.classList.add("off")}
  save()}
+function addItem(id,kg){
+ const item=cart.find(i=>i.id===id&&i.kg===kg);
+ if(item){
+  if(item.q>=MAX_QUANTITY){setOrderStatus(`Maksimal ${MAX_QUANTITY} karung per ukuran.`);return false}
+  item.q++;
+ }else{
+  if(cart.length>=MAX_ORDER_LINES){setOrderStatus(`Maksimal ${MAX_ORDER_LINES} jenis ukuran per pesanan.`);return false}
+  cart.push({id,kg,q:1});
+ }
+ render();
+ return true;
+}
+function setOrderStatus(message){$("orderStatus").textContent=message}
+ $("orderForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget;
+ if(!cart.length){setOrderStatus("Keranjang masih kosong.");return}
+ if(!form.reportValidity())return;
+ const lines=cart.map(i=>{const p=P.find(z=>z.id===i.id);return p?{id:p.id,name:p.n,kg:i.kg,quantity:i.q,unitPrice:p.p,subtotal:p.p*i.kg*i.q}:null}).filter(Boolean);
+ if(lines.length!==cart.length||lines.length>MAX_ORDER_LINES||lines.some(line=>!PACKS.includes(line.kg)||!Number.isInteger(line.quantity)||line.quantity<1||line.quantity>MAX_QUANTITY)){
+  setOrderStatus("Isi keranjang tidak valid atau melebihi batas pesanan. Periksa kembali keranjang.");return
+ }
+ const total=lines.reduce((sum,line)=>sum+line.subtotal,0);
+ if(typeof window.saveRiceOrder!=="function"){setOrderStatus("Pemesanan langsung belum tersedia. Silakan pesan melalui WhatsApp.");return}
+ const button=$("submitOrder");
+ button.disabled=true;
+ setOrderStatus("Menyimpan pesanan...");
+ try{
+  await window.saveRiceOrder({
+   customerName:form.elements.name.value.trim(),
+   phone:form.elements.phone.value.trim(),
+   address:form.elements.address.value.trim(),
+   items:lines,
+   total
+  });
+  cart=[];
+  render();
+  form.reset();
+  setOrderStatus("Pesanan tersimpan. Admin toko akan menghubungi Anda melalui WhatsApp.");
+ }catch(error){
+  console.error("Gagal menyimpan pesanan:",error);
+  setOrderStatus("Pesanan belum tersimpan. Periksa koneksi Anda atau pesan melalui WhatsApp.");
+ }finally{button.disabled=false}
+});
 function open_(o){$("panel").classList.toggle("on",o);$("ov").classList.toggle("on",o)}
 document.addEventListener("click",e=>{
  const t=e.target;
  if(t.dataset.c){cat=t.dataset.c;chips();grid()}
- if(t.dataset.a){const kg=+$("s-"+t.dataset.a).value;const f=cart.find(i=>i.id===t.dataset.a&&i.kg===kg);f?f.q++:cart.push({id:t.dataset.a,kg,q:1});render();t.textContent="Ditambah ✓";setTimeout(()=>t.textContent="Tambah",900)}
- if(t.dataset.p){cart[+t.dataset.p].q++;render()}
+ if(t.dataset.a){const kg=+$("s-"+t.dataset.a).value;if(addItem(t.dataset.a,kg)){t.textContent="Ditambah ✓";setTimeout(()=>t.textContent="Tambah",900)}}
+ if(t.dataset.p){const item=cart[+t.dataset.p];if(item.q<MAX_QUANTITY){item.q++;render()}else{setOrderStatus(`Maksimal ${MAX_QUANTITY} karung per ukuran.`)}}
  if(t.dataset.m){const i=+t.dataset.m;cart[i].q--;if(cart[i].q<=0)cart.splice(i,1);render()}
  if(t.id==="cb")open_(true);
  if(t.id==="x"||t.id==="ov")open_(false)});
 $("q").addEventListener("input",e=>{term=e.target.value;grid()});
 chips();grid();render();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { addDoc, collection, getFirestore, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+window.saveRiceOrder=order=>addDoc(collection(db,"orders"),{
+ ...order,
+ status:"baru",
+ createdAt:serverTimestamp()
+});
 </script>
 </body>
 </html>
